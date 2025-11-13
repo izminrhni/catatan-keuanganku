@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catatan KeuanganKu</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #ffe4ec;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 500px;
+      background: white;
+      margin: 30px auto;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(255,105,180,0.3);
+    }
+    h1, h2 {
+      text-align: center;
+      color: #ff1493;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ffb6c1;
+      border-radius: 5px;
+    }
+    button {
+      background-color: #ff69b4;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background-color: #ff1493; }
+    ul { list-style: none; padding: 0; }
+    li {
+      margin: 5px 0;
+      padding: 10px;
+      border-left: 5px solid #ff69b4;
+    }
+    .green { color: green; font-weight: bold; }
+    .red { color: red; font-weight: bold; }
+    .saldo {
+      text-align: center;
+      font-size: 1.2em;
+      font-weight: bold;
+      margin-top: 15px;
+      color: #d63384;
+    }
+    .nav {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+    .nav button {
+      width: auto;
+      margin: 3px;
+      background-color: #ffb6c1;
+      color: #fff;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+    }
+    .nav button:hover {
+      background-color: #ff69b4;
+    }
+    .hidden { display: none; }
+    .center { text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- 🩷 LOGIN -->
+    <div id="loginPage">
+      <h1>Login Catatan KeuanganKu</h1>
+      <input type="text" id="loginUser" placeholder="Nama Pengguna">
+      <input type="password" id="loginPass" placeholder="Kata Sandi">
+      <button onclick="login()">Masuk</button>
+      <p class="center">Belum punya akun? <a href="#" onclick="showRegister()">Daftar di sini</a></p>
+    </div>
+
+    <!-- 🩷 REGISTER -->
+    <div id="registerPage" class="hidden">
+      <h1>Daftar Akun Baru</h1>
+      <input type="text" id="regUser" placeholder="Nama Pengguna">
+      <input type="password" id="regPass" placeholder="Kata Sandi">
+      <button onclick="register()">Daftar</button>
+      <p class="center">Sudah punya akun? <a href="#" onclick="showLogin()">Login di sini</a></p>
+    </div>
+
+    <!-- 🩷 DASHBOARD -->
+    <div id="dashboardPage" class="hidden">
+      <div class="nav">
+        <button onclick="showDashboard()">🏠 Dashboard</button>
+        <button onclick="showLaporan()">📊 Laporan</button>
+        <button onclick="showAkun()">👤 Akun Saya</button>
+        <button onclick="logout()">🚪 Logout</button>
+      </div>
+
+      <h1>Catatan Keuangan</h1>
+      <label>Tipe Transaksi</label>
+      <select id="tipe">
+        <option value="pemasukan">Pemasukan</option>
+        <option value="pengeluaran">Pengeluaran</option>
+      </select>
+
+      <label>Deskripsi</label>
+      <input type="text" id="deskripsi" placeholder="Contoh: Gaji, Makan, Transport">
+
+      <label>Jumlah (Rp)</label>
+      <input type="number" id="jumlah" placeholder="Masukkan jumlah uang">
+
+      <button onclick="tambahTransaksi()">Tambah</button>
+
+      <h3>Daftar Transaksi</h3>
+      <ul id="daftar"></ul>
+      <div class="saldo" id="saldo">Total Saldo: Rp 0</div>
+    </div>
+
+    <!-- 🩷 LAPORAN -->
+    <div id="laporanPage" class="hidden">
+      <div class="nav">
+        <button onclick="showDashboard()">🏠 Dashboard</button>
+        <button onclick="showLaporan()">📊 Laporan</button>
+        <button onclick="showAkun()">👤 Akun Saya</button>
+        <button onclick="logout()">🚪 Logout</button>
+      </div>
+
+      <h1>Laporan Keuangan</h1>
+      <p id="totalPemasukan"></p>
+      <p id="totalPengeluaran"></p>
+      <p id="totalSaldo"></p>
+
+      <h3>Rincian Transaksi</h3>
+      <ul id="rincianLaporan"></ul>
+
+      <div class="center">
+        <button onclick="window.print()">🖨️ Cetak Laporan</button>
+      </div>
+    </div>
+
+    <!-- 🩷 AKUN -->
+    <div id="akunPage" class="hidden">
+      <div class="nav">
+        <button onclick="showDashboard()">🏠 Dashboard</button>
+        <button onclick="showLaporan()">📊 Laporan</button>
+        <button onclick="showAkun()">👤 Akun Saya</button>
+        <button onclick="logout()">🚪 Logout</button>
+      </div>
+
+      <h1>Akun Saya</h1>
+      <p><b>Nama Pengguna:</b> <span id="akunNama"></span></p>
+
+      <button style="background-color:red;" onclick="hapusData()">🗑️ Hapus Semua Data</button>
+    </div>
+
+  </div>
+
+  <script>
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+    let userLogin = JSON.parse(localStorage.getItem("userLogin"));
+    let transaksi = [];
+
+    function showLogin() {
+      hideAll();
+      document.getElementById("loginPage").classList.remove("hidden");
+    }
+
+    function showRegister() {
+      hideAll();
+      document.getElementById("registerPage").classList.remove("hidden");
+    }
+
+    function showDashboard() {
+      hideAll();
+      document.getElementById("dashboardPage").classList.remove("hidden");
+      tampilkanTransaksi();
+    }
+
+    function showLaporan() {
+      hideAll();
+      document.getElementById("laporanPage").classList.remove("hidden");
+      tampilkanLaporan();
+    }
+
+    function showAkun() {
+      hideAll();
+      document.getElementById("akunPage").classList.remove("hidden");
+      document.getElementById("akunNama").textContent = userLogin.username;
+    }
+
+    function hideAll() {
+      document.querySelectorAll(".container > div").forEach(d => d.classList.add("hidden"));
+    }
+
+    // LOGIN
+    function login() {
+      const username = document.getElementById("loginUser").value.trim();
+      const password = document.getElementById("loginPass").value.trim();
+      const user = users.find(u => u.username === username && u.password === password);
+      if (!user) return alert("Username atau password salah!");
+      userLogin = user;
+      localStorage.setItem("userLogin", JSON.stringify(userLogin));
+      transaksi = JSON.parse(localStorage.getItem("transaksi_" + username)) || [];
+      showDashboard();
+    }
+
+    // REGISTER
+    function register() {
+      const username = document.getElementById("regUser").value.trim();
+      const password = document.getElementById("regPass").value.trim();
+      if (!username || !password) return alert("Isi semua kolom!");
+      if (users.some(u => u.username === username)) return alert("Username sudah digunakan!");
+      users.push({ username, password });
+      localStorage.setItem("users", JSON.stringify(users));
+      alert("Registrasi berhasil! Silakan login.");
+      showLogin();
+    }
+
+    // TAMBAH TRANSAKSI
+    function tambahTransaksi() {
+      const tipe = document.getElementById("tipe").value;
+      const deskripsi = document.getElementById("deskripsi").value;
+      const jumlah = parseInt(document.getElementById("jumlah").value);
+      if (!deskripsi || !jumlah) return alert("Isi semua kolom!");
+
+      transaksi.push({ tipe, deskripsi, jumlah });
+      localStorage.setItem("transaksi_" + userLogin.username, JSON.stringify(transaksi));
+      tampilkanTransaksi();
+      document.getElementById("deskripsi").value = "";
+      document.getElementById("jumlah").value = "";
+    }
+
+    // TAMPIL TRANSAKSI
+    function tampilkanTransaksi() {
+      const daftar = document.getElementById("daftar");
+      const saldo = document.getElementById("saldo");
+      daftar.innerHTML = "";
+
+      let total = 0;
+      transaksi.forEach(t => {
+        const li = document.createElement("li");
+        li.innerHTML = `${t.tipe === "pemasukan" ? "<span class='green'>+ Rp " + t.jumlah.toLocaleString("id-ID") + "</span>" : "<span class='red'>- Rp " + t.jumlah.toLocaleString("id-ID") + "</span>"} - ${t.deskripsi}`;
+        daftar.appendChild(li);
+        total += t.tipe === "pemasukan" ? t.jumlah : -t.jumlah;
+      });
+      saldo.textContent = `Total Saldo: Rp ${total.toLocaleString("id-ID")}`;
+    }
+
+    // LAPORAN
+    function tampilkanLaporan() {
+      const pemasukan = transaksi.filter(t => t.tipe === "pemasukan").reduce((a,b)=>a+b.jumlah,0);
+      const pengeluaran = transaksi.filter(t => t.tipe === "pengeluaran").reduce((a,b)=>a+b.jumlah,0);
+      const saldo = pemasukan - pengeluaran;
+
+      document.getElementById("totalPemasukan").innerHTML = "Total Pemasukan: <span class='green'>Rp " + pemasukan.toLocaleString("id-ID") + "</span>";
+      document.getElementById("totalPengeluaran").innerHTML = "Total Pengeluaran: <span class='red'>Rp " + pengeluaran.toLocaleString("id-ID") + "</span>";
+      document.getElementById("totalSaldo").innerHTML = "Saldo Akhir: <b>Rp " + saldo.toLocaleString("id-ID") + "</b>";
+
+      const rincian = document.getElementById("rincianLaporan");
+      rincian.innerHTML = "";
+      transaksi.forEach(t => {
+        const li = document.createElement("li");
+        li.innerHTML = `${t.tipe === "pemasukan" ? "<span class='green'>+ Rp " + t.jumlah.toLocaleString("id-ID") + "</span>" : "<span class='red'>- Rp " + t.jumlah.toLocaleString("id-ID") + "</span>"} - ${t.deskripsi}`;
+        rincian.appendChild(li);
+      });
+    }
+
+    // HAPUS DATA
+    function hapusData() {
+      if (confirm("Apakah kamu yakin ingin menghapus semua data?")) {
+        localStorage.removeItem("transaksi_" + userLogin.username);
+        transaksi = [];
+        tampilkanTransaksi();
+        alert("Semua data berhasil dihapus.");
+      }
+    }
+
+    // LOGOUT
+    function logout() {
+      userLogin = null;
+      localStorage.removeItem("userLogin");
+      showLogin();
+    }
+
+    // Saat halaman pertama dibuka
+    if (userLogin) {
+      transaksi = JSON.parse(localStorage.getItem("transaksi_" + userLogin.username)) || [];
+      showDashboard();
+    } else {
+      showLogin();
+    }
+  </script>
+</body>
+</html>
